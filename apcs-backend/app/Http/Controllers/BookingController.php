@@ -88,7 +88,7 @@ class BookingController extends Controller
             'timeslot.hour_start' => 'required|string',
         ]);
 
-        $config = Config::first();
+        $config = Config::current();
 
         // Find or create timeslot
         $timeslot = Timeslot::firstOrCreate(
@@ -135,8 +135,8 @@ class BookingController extends Controller
 
     public function updateBookingStatus(Request $request, $id)
     {
-        // Check carrier role
-        if ($request->user()->role !== 'transiter' && $request->user()->role !== 'admin') {
+        // Only the terminal can move a truck in or out, never the carrier
+        if (!in_array($request->user()->role, ['operator', 'admin'])) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -149,11 +149,6 @@ class BookingController extends Controller
 
         if (!$booking) {
             return response()->json(['error' => 'Booking not found'], 404);
-        }
-
-        // Check if user owns the booking
-        if ($booking->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
-            return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         $oldStatus = $booking->status;
@@ -203,11 +198,12 @@ class BookingController extends Controller
             ->first();
 
         if (!$newTimeslot) {
+            $config = Config::current();
             $newTimeslot = Timeslot::create([
                 'date' => $request->timeslot['date'],
                 'hour_start' => $request->timeslot['hour_start'],
-                'capacity' => Config::first()->capacity,
-                'late_capacity' => Config::first()->late_capacity,
+                'capacity' => $config->capacity,
+                'late_capacity' => $config->late_capacity,
             ]);
         }
 

@@ -28,6 +28,14 @@ class ReportController extends Controller
             'message' => 'required|string',
         ]);
 
+        // A carrier can only report an incident on its own booking
+        if (
+            Auth::user()->role === 'transiter'
+            && Booking::find($request->booking_id)->user_id !== Auth::id()
+        ) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
         $incident = Incident::create([
             'booking_id' => $request->booking_id,
             'reporter_id' => Auth::user()->id,
@@ -93,7 +101,7 @@ class ReportController extends Controller
         }
 
         $request->validate([
-            'incident_id' => 'required|exists:incidents,incident_id',
+            'incident_id' => 'required|exists:incidents,id',
             'status' => 'required|in:pending,resolved',
             'response' => 'nullable|string',
         ]);
@@ -111,28 +119,31 @@ class ReportController extends Controller
 
         return response()->json([
             'message' => 'Incident status updated successfully',
-            'incident_id' => $incident->incident_id,
+            'incident_id' => $incident->id,
             'status' => $incident->status,
         ]);
     }
 
     /**
      * GET /api/report/pending
-     * Returns all pending incidents
+     * Returns the pending incidents (a carrier only sees those of its own bookings)
      */
     public function getPendingIncidents()
     {
         // Check admin, carrier, or operator role
-        if (!in_array(Auth::user()->role, ['admin', 'carrier', 'operator'])) {
+        if (!in_array(Auth::user()->role, ['admin', 'transiter', 'operator'])) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         $incidents = Incident::where('status', 'pending')
+            ->when(Auth::user()->role === 'transiter', function ($query) {
+                $query->whereHas('booking', fn ($q) => $q->where('user_id', Auth::id()));
+            })
             ->with('booking')
             ->get()
             ->map(function ($incident) {
                 return [
-                    'incident_id' => $incident->incident_id,
+                    'incident_id' => $incident->id,
                     'booking_id' => $incident->booking_id,
                     'message' => $incident->message,
                     'type' => $incident->booking->status ?? 'unknown',

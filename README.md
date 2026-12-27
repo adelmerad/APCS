@@ -30,6 +30,8 @@ Traditional port operations suffer from manual booking processes, inefficient ca
 ### Our Solution
 Automated booking with intelligent scheduling, QR code-based gate access, AI-powered assistance, real-time capacity monitoring, and role-based access control.
 
+> **Status:** hackathon prototype. The backend and the AI service are real APIs. In the frontend, only the sign-in form calls the backend; the other pages show sample data.
+
 ---
 
 ## 🏗️ System Architecture
@@ -54,14 +56,13 @@ graph TB
     
     subgraph "AI Layer"
         AI[Python Service :8001]
-        LLM[Ollama/Llama 3.2]
+        LLM[Gemini API]
         AI <-->|Inference| LLM
     end
     
     U1 & U2 & U3 -->|HTTPS| FE
     FE <-->|REST API| BE
-    FE <-->|Chat| AI
-    AI <-->|Tool Calls| BE
+    BE <-->|Chat, tool calls| AI
     
     style FE fill:#61DAFB,color:#000
     style BE fill:#FF2D20,color:#fff
@@ -93,10 +94,10 @@ sequenceDiagram
     F->>B: GET /api/gate/qr/{id}
     B->>D: Get booking
     B->>D: Create QR token
-    B-->>F: QR image
+    B-->>F: QR string
     F-->>C: Display QR
     
-    C->>F: Scan at gate
+    Note over F: Operator scans at the gate
     F->>B: POST /api/gate/scan
     B->>D: Validate QR
     B->>D: Update status
@@ -104,13 +105,15 @@ sequenceDiagram
     
     Note over C,A: AI Assistant
     C->>F: "What are my bookings?"
-    F->>A: POST /api/ai/generate
-    A->>B: GET /internal/tools/user-bookings
+    F->>B: POST /api/ai/generate
+    B->>A: Conversation + user token
+    A->>B: POST /api/internal/tools/user-bookings
     B->>D: Query bookings
     D-->>B: Booking data
     B-->>A: Results
     A->>A: Generate response
-    A-->>F: Natural language answer
+    A-->>B: Natural language answer
+    B-->>F: Answer (saved in the chat)
     F-->>C: Display response
 ```
 
@@ -122,9 +125,9 @@ sequenceDiagram
 
 | Role | Capabilities |
 |------|-------------|
-| **Admin** | Approve bookings • Configure capacity • View reports • Manage users |
-| **Operator** | Scan QR codes • Process gate entries • View bookings |
-| **Carrier** | Create bookings • Generate QR codes • Track status |
+| **Admin** | Configure capacity • View schedule and logs • Resolve incidents |
+| **Operator** | Scan QR codes • Process gate entries • Complete shipments • Report incidents |
+| **Carrier** | Create and reschedule bookings • Generate QR codes • Track status • Report incidents |
 
 ### 🚀 Core Capabilities
 
@@ -143,13 +146,13 @@ sequenceDiagram
 React 19 • Vite 7 • React Router 7 • TailwindCSS 4 • Recharts • Lucide Icons
 
 ### Backend  
-Laravel 12 • PHP 8.1+ • MySQL 8.4 • JWT Authentication
+Laravel 12 • PHP 8.2+ • MySQL 8.4 • Sanctum token authentication
 
 ### AI Service
-Python 3.11+ • FastAPI • Ollama • Llama 3.2
+Python 3.11+ • FastAPI • Gemini (a Llama agent exists but is experimental and not enabled)
 
 ### Infrastructure
-Docker • Docker Compose • Nginx
+Docker • Docker Compose • Apache
 
 ---
 
@@ -158,60 +161,61 @@ Docker • Docker Compose • Nginx
 ### Prerequisites
 ```bash
 Docker & Docker Compose
+PHP 8.2+ & Composer
+Node.js 20+
 Git
-8GB+ RAM (for LLM)
+A Gemini API key (for the AI assistant)
 ```
 
 ### Installation
 
-**1. Clone Repositories**
+**1. Clone the repository**
 ```bash
-git clone https://github.com/APCSLogistique/Frontend.git frontend
-git clone https://github.com/APCSLogistique/Backend.git backend
-git clone https://github.com/APCSLogistique/AI-Service.git ai-service
+git clone https://github.com/adelmerad/APCS.git
+cd APCS
 ```
 
-**2. Setup Backend**
+**2. Backend**
 ```bash
-cd backend
+cd apcs-backend
 cp .env.example .env
-# Edit .env: DB credentials, AI service URL, capacity settings
+# Edit .env: choose DB_PASSWORD
 
-docker-compose up -d --build
-docker-compose exec app php artisan key:generate
-docker-compose exec app php artisan migrate
-docker-compose exec app php artisan db:init
+# The image copies the project folder, so do this before building
+composer install
+php artisan key:generate
+
+docker compose up -d --build
+docker compose exec app php artisan migrate
+docker compose exec app php artisan db:init
+# db:init creates admin@apcs.dz and asks for its name and password.
+# For an operator: php artisan db:init --email=operator@apcs.dz --role=operator
 ```
 
-**3. Setup AI Service**
+**3. AI service**
 ```bash
-cd ../ai-service
+cd ../ai-agent-service
 cp .env.example .env
-# Edit .env:
-# API_BASE_URL=http://backend:8080
-# GEMINI_API_KEY=your-gemini-key
-# OLLAMA_BASE_URL=http://ollama:11434
-# OLLAMA_MODEL=llama3.2
+# Edit .env: GEMINI_API_KEY
 
 docker build -t apcs-ai-service .
-docker run -d --name ai-service -p 8001:8001 --env-file .env apcs-ai-service
+docker run -d --name ai-service -p 8001:8001 --env-file .env \
+  --add-host=host.docker.internal:host-gateway apcs-ai-service
 ```
 
-**4. Setup Frontend**
+**4. Frontend**
 ```bash
-cd ../frontend
+cd ../apcs-frontend
 npm install
 cp .env.example .env
-# Edit .env: VITE_API_URL=http://localhost:8080/api
-
 npm run dev
 ```
 
 ### Access Points
 
-| Service | URL | Demo Login |
+| Service | URL | Sign in |
 |---------|-----|------------|
-| **Frontend** | http://localhost:5173 | admin@apcs.dz / admin123 |
+| **Frontend** | http://localhost:5173 | admin@apcs.dz with your `db:init` password, or the **Quick Demo Access** buttons (no backend needed) |
 | **Backend API** | http://localhost:8080/api | - |
 | **AI Service** | http://localhost:8001 | - |
 
@@ -231,15 +235,12 @@ graph TB
         C -->|Operator| E[Operator Pages]
         C -->|Carrier| F[Carrier Pages]
         
-        D --> D1[Dashboard<br/>Booking Requests<br/>Capacity Config<br/>Reports]
-        E --> E1[Dashboard<br/>QR Scanner<br/>Bookings View]
-        F --> F1[Dashboard<br/>New Booking<br/>My Bookings]
+        D --> D1[All pages except<br/>Create Booking]
+        E --> E1[Operations<br/>Validate Bookings]
+        F --> F1[Create Booking<br/>My Bookings<br/>Reschedule<br/>My Fleet]
         
-        G[Contexts] --> G1[AuthContext<br/>BookingContext<br/>ProfileContext]
-        
-        H[Services] --> H1[authService<br/>bookingService<br/>gateService<br/>aiService]
-        
-        D1 & E1 & F1 --> H
+        C -.-> G[AuthContext<br/>user and role]
+        G --> H[api/axios.js<br/>POST /login]
     end
     
     style A fill:#61DAFB,color:#000
@@ -285,7 +286,7 @@ graph TB
     
     D & E & F & G --> I[Context Builder]
     I --> J[LLM Provider]
-    J --> K[Ollama/Gemini]
+    J --> K[Gemini]
     K --> L[Generate Response]
     L --> M[Return to User]
     
@@ -301,22 +302,22 @@ graph TB
 erDiagram
     USERS ||--o{ BOOKINGS : creates
     USERS ||--o{ INCIDENTS : reports
-    BOOKINGS ||--|| TIMESLOTS : scheduled_in
+    TIMESLOTS ||--o{ BOOKINGS : receives
     BOOKINGS ||--o| QR_CODES : generates
     BOOKINGS ||--o{ INCIDENTS : has
-    CHATS ||--|| USERS : belongs_to
+    USERS ||--o{ CHATS : owns
     CHATS ||--o{ MESSAGES : contains
     
     USERS {
-        bigint user_id PK
+        bigint id PK
         string name
         string email UK
-        string hashed_pw
+        string password
         enum role
     }
     
     BOOKINGS {
-        bigint booking_id PK
+        bigint id PK
         bigint user_id FK
         string truck_number
         bigint timeslot_id FK
@@ -325,23 +326,22 @@ erDiagram
     }
     
     TIMESLOTS {
-        bigint timeslot_id PK
+        bigint id PK
         date date
         string hour_start
         int capacity
         int late_capacity
-        int booked
-        int late_booked
     }
     
     QR_CODES {
         bigint id PK
         bigint booking_id FK
         string qr UK
+        timestamp used_at
     }
     
     INCIDENTS {
-        bigint incident_id PK
+        bigint id PK
         bigint booking_id FK
         bigint reporter_id FK
         text message
@@ -358,17 +358,14 @@ erDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending: Carrier creates
-    Pending --> Confirmed: Admin approves
-    Pending --> Rejected: Admin rejects
-    Confirmed --> InProgress: QR scanned at gate
-    InProgress --> Completed: Shipment done
-    Rejected --> [*]
-    Completed --> [*]
+    [*] --> pending: Carrier books (if the slot has room)
+    pending --> in: QR scanned at the gate
+    in --> out: Operator completes the shipment
+    out --> [*]
     
-    note right of Confirmed
-        QR code generated
-        Ready for entry
+    note right of pending
+        The carrier can get the QR code,
+        reschedule or delete the booking
     end note
 ```
 
@@ -382,7 +379,7 @@ flowchart TD
     D -->|Yes| E[Use Late Slot<br/>Same Hour]
     D -->|No| F[Find Next<br/>Available Slot]
     F --> G[Auto-Reschedule]
-    C & E & G --> H[Update Status<br/>to In-Progress]
+    C & E & G --> H[Update Status<br/>to in]
     H --> I[Log Event]
 ```
 
@@ -397,16 +394,22 @@ flowchart TD
 | Category | Method | Endpoint | Auth | Description |
 |----------|--------|----------|------|-------------|
 | **Auth** | POST | `/login` | None | Authenticate |
+| | POST | `/register` | None | Create a carrier account |
 | **User** | GET | `/user/profile` | User | Get profile |
 | **Booking** | POST | `/booking` | Carrier | Create booking |
 | | GET | `/booking/{id}` | Admin | Get details |
-| | PUT | `/booking/{id}/status` | Carrier | Update status |
+| | PUT | `/booking/{id}/status` | Operator, Admin | Update status (`pending`, `in`, `out`) |
 | | PUT | `/booking/{id}/reschedule` | Carrier | Reschedule |
 | **Gate** | GET | `/gate/qr/{id}` | Carrier | Generate QR |
 | | POST | `/gate/scan` | Operator | Scan QR |
+| | POST | `/gate/complete` | Operator | Complete the shipment |
 | **Admin** | GET | `/admin/schedule` | Admin | Get schedule |
 | | POST | `/admin/config/capacity` | Admin | Set capacity |
+| **Incidents** | POST | `/report` | Carrier, Operator | Report an incident |
+| | GET | `/report/pending` | User | Pending incidents (carriers: their own) |
+| | POST | `/report/solve` | Admin | Resolve an incident |
 | **AI** | GET | `/chat` | User | New chat |
+| | GET | `/chat/{id}/messages` | User | Read a chat |
 | | POST | `/ai/generate` | User | Get AI response |
 | **Internal** | POST | `/internal/tools/user-bookings` | User token (forwarded by the AI service) | Get the current user's bookings (AI) |
 
@@ -419,8 +422,7 @@ curl -X POST http://localhost:8080/api/booking \
   -H "Content-Type: application/json" \
   -d '{
     "truck_number": "TRK-001",
-    "user_id": 1,
-    "timeslot": {"date": "2024-02-07", "hour_start": "14"}
+    "timeslot": {"date": "2026-02-07", "hour_start": "14"}
   }'
 ```
 
@@ -441,24 +443,24 @@ curl -X POST http://localhost:8080/api/ai/generate \
 
 ### 1. Daily Booking
 1. Carrier creates booking for tomorrow at 14:00
-2. Admin reviews and approves
+2. The booking is accepted if the slot still has room
 3. Carrier generates QR code
 4. Driver shows QR at gate
-5. Operator scans → Gate opens
-6. After shipment, operator marks complete
+5. Operator scans → status becomes `in`
+6. After shipment, operator marks complete → status becomes `out`
 
 ### 2. Late Arrival
 1. Truck scheduled for 14:00 arrives at 16:00
 2. Operator scans QR
 3. System detects late arrival
 4. Auto-checks late capacity (2 slots available)
-5. Uses late slot in current hour
+5. Uses a late slot of the booked hour
 6. Updates booking status
 7. Logs the event
 
 ### 3. AI Query
 1. User asks: "Do I have bookings this week?"
-2. AI Service calls UserBookingsTool
+2. AI service calls its `get_user_bookings` tool
 3. Tool queries backend
 4. Backend returns booking data
 5. AI generates response: "You have 3 bookings: Monday 14:00, Wednesday 10:00, Friday 16:00"
@@ -473,12 +475,12 @@ APP_URL=http://localhost:8080
 DB_HOST=db
 DB_DATABASE=apcs_terminal
 DB_USERNAME=apcs_user
-DB_PASSWORD=your_password
+DB_PASSWORD=change_me
 
 DEFAULT_CAPACITY=10
 DEFAULT_LATE_CAPACITY=2
 
-AI_SERVICE_URL=http://ai-service:8001/api
+AI_SERVICE_URL=http://host.docker.internal:8001/api
 ```
 
 ### Frontend (.env)
@@ -488,67 +490,28 @@ VITE_API_URL=http://localhost:8080/api
 
 ### AI Service (.env)
 ```env
-API_BASE_URL=http://backend:8080
+API_BASE_URL=http://host.docker.internal:8080
 GEMINI_API_KEY=your-gemini-key
-OLLAMA_BASE_URL=http://ollama:11434
-OLLAMA_MODEL=llama3.2
 ```
-
----
-
-## 🐳 Docker Compose (All-in-One)
-
-```yaml
-version: '3.8'
-services:
-  db:
-    image: mysql:8.4
-    environment:
-      MYSQL_DATABASE: apcs_terminal
-      MYSQL_USER: apcs_user
-      MYSQL_PASSWORD: secure_pass
-    ports: ["3306:3306"]
-    
-  backend:
-    build: ./backend
-    ports: ["8080:8080"]
-    depends_on: [db]
-    
-  ollama:
-    image: ollama/ollama:latest
-    ports: ["11434:11434"]
-    
-  ai-service:
-    build: ./ai-service
-    ports: ["8001:8001"]
-    depends_on: [backend, ollama]
-    
-  frontend:
-    build: ./frontend
-    ports: ["5173:5173"]
-    depends_on: [backend]
-```
-
-**Run:** `docker-compose up -d --build`
 
 ---
 
 ## 🛠️ Common Commands
 
 ```bash
-# Backend
-docker-compose exec app php artisan migrate
-docker-compose exec app php artisan db:init
+# Backend (from apcs-backend/)
+docker compose exec app php artisan migrate
+docker compose logs -f app
+docker compose down
+php artisan test
 
-# Pull LLM model
-docker-compose exec ollama ollama pull llama3.2
+# AI service (from ai-agent-service/)
+docker logs -f ai-service
+pytest test/test_tool_security.py -v
 
-# View logs
-docker-compose logs -f backend
-docker-compose logs -f ai-service
-
-# Stop all
-docker-compose down
+# Frontend (from apcs-frontend/)
+npm run lint
+npm run build
 ```
 
 ---
@@ -557,31 +520,19 @@ docker-compose down
 
 **Database connection failed**
 - Use `DB_HOST=db` not `localhost`
-- Check: `docker-compose ps`
+- Check: `docker compose ps`
 
 **AI Service not responding**
-- Ensure Ollama is running
-- Pull model: `ollama pull llama3.2`
-- Verify service token matches
+- Check: `docker logs ai-service`
+- Verify `GEMINI_API_KEY` in `ai-agent-service/.env`
+- Verify `AI_SERVICE_URL` in `apcs-backend/.env`
 
-**QR generation fails**
-- Booking must be `confirmed` status
-- Check booking exists
+**QR code refused at the gate**
+- The booking must be `pending` and its hour must have started
+- A QR code works only once
 
-**CORS errors**
-- Backend must allow frontend URL
-- Check Laravel CORS config
-
----
-
-## 📈 System Metrics
-
-| Metric | Target | Actual |
-|--------|--------|--------|
-| API Response | <200ms | ~150ms |
-| QR Processing | <500ms | ~300ms |
-| AI Response | <3s | ~2.5s |
-| Dashboard Load | <1s | ~800ms |
+**Sign-in says the backend is not running**
+- Check `VITE_API_URL` in `apcs-frontend/.env`, then restart `npm run dev`
 
 ---
 
@@ -591,7 +542,7 @@ docker-compose down
 ✅ **QR Gate Access** - Secure, one-time entry tokens  
 ✅ **Late Handling** - Auto-reschedule to available slots  
 ✅ **AI Assistant** - Natural language operational support  
-✅ **Real-time Tracking** - Live capacity and status updates  
+✅ **Capacity Tracking** - Used and remaining places for each hour  
 ✅ **Incident Management** - Track and resolve issues  
 ✅ **Audit Logging** - Complete activity trail  
 ✅ **Role-Based Access** - Admin, Operator, Carrier permissions  
@@ -620,12 +571,6 @@ Built at **MicroHack 2026** (Micro Club × Algerian Port Community System) by:
 - **Amine Ouattas** — [GitHub](https://github.com/SonerAmine)
 - **Abderrahmane Barkou** — [GitHub](https://github.com/Imaaann) — AI agent service
 - **Mohamed Amine Baziz**
-
----
-
-## 📄 License
-
-MIT License
 
 ---
 

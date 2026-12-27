@@ -29,7 +29,7 @@ Route::middleware('auth:sanctum')->prefix('booking')->group(function () {
     Route::get('/{id}', [BookingController::class, 'getBookingById']); // Admin only
     Route::get('/{date}/{hour}', [BookingController::class, 'getBookingsByDateAndHour']); // Carrier only
     Route::post('/', [BookingController::class, 'createBooking']); // Carrier only
-    Route::put('/{id}/status', [BookingController::class, 'updateBookingStatus']); // Carrier only
+    Route::put('/{id}/status', [BookingController::class, 'updateBookingStatus']); // Operator or admin
     Route::put('/{id}/reschedule', [BookingController::class, 'rescheduleBooking']); // Carrier only
     Route::delete('/{id}', [BookingController::class, 'deleteBooking']); // Carrier only
 });
@@ -47,7 +47,7 @@ Route::middleware('auth:sanctum')->prefix('gate')->group(function () {
 });
 
 // Admin API Routes
-Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
     // Schedule routes
     Route::get('/schedule', [AdminController::class, 'getSchedule']); // Today
     Route::get('/schedule/{date}', [AdminController::class, 'getScheduleByDate']); // Specific date
@@ -59,6 +59,22 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
 
     // Config routes
     Route::post('/config/capacity', [AdminController::class, 'updateCapacity']);
+});
+
+// Incident API Routes
+Route::middleware('auth:sanctum')->prefix('report')->group(function () {
+    Route::post('/', [ReportController::class, 'createIncident']); // Carrier or operator
+    Route::get('/pending', [ReportController::class, 'getPendingIncidents']);
+    Route::post('/solve', [ReportController::class, 'solveIncident']); // Admin only
+    Route::get('/{date}', [ReportController::class, 'getIncidentsByDate']); // Admin only
+});
+
+// Chat API Routes
+Route::middleware('auth:sanctum')->prefix('chat')->group(function () {
+    Route::get('/', [ChatController::class, 'createChat']);
+    Route::get('/user', [ChatController::class, 'getUserChats']);
+    Route::get('/{chatId}/messages', [ChatController::class, 'getChatMessages']);
+    Route::delete('/{chatId}', [ChatController::class, 'deleteChat']);
 });
 
 // AI assistant

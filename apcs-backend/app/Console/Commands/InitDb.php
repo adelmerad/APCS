@@ -13,7 +13,7 @@ class InitDb extends Command
      *
      * @var string
      */
-    protected $signature = 'Db:init';
+    protected $signature = 'db:init {--email=admin@apcs.dz} {--role=admin : admin, operator or transiter}';
 
     /**
      * The console command description.
@@ -26,7 +26,7 @@ class InitDb extends Command
      *
      * @var string
      */
-    protected $description = 'Initialize database with roles, permissions and admin user';
+    protected $description = 'Create a user account (an admin by default)';
 
 
 
@@ -35,29 +35,36 @@ class InitDb extends Command
      */
     public function handle()
     {
-        $this->info('Starting database initialization...');
+        $role = $this->option('role');
+        $email = $this->option('email');
 
-        $this->createAdmin();
+        if (!in_array($role, ['admin', 'operator', 'transiter'])) {
+            $this->error("Unknown role: {$role}");
+            return self::FAILURE;
+        }
 
-        $this->info('Database initialized successfully!');
-    }
+        if (User::where('email', $email)->exists()) {
+            $this->error("{$email} already exists");
+            return self::FAILURE;
+        }
 
-
-    public function createAdmin()
-    {
-        $this->info('Creating admin user...');
-
-        $Name =  $this->ask('Name');
-        $email = 'admin@gmail.com';
+        $name = $this->ask('Name');
         $password = $this->secret('Password');
 
+        if (!$name || !$password) {
+            $this->error('Name and password are required');
+            return self::FAILURE;
+        }
+
         User::create([
-            'name' => $Name,
+            'name' => $name,
             'email' => $email,
             'password' => Hash::make($password),
-            'role' => 'admin'
+            'role' => $role,
         ]);
 
-        $this->info('<fg=green>✓ Admin user created successfully');
+        $this->info("{$role} account created: {$email}");
+
+        return self::SUCCESS;
     }
 }

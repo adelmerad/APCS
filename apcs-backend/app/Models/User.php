@@ -49,6 +49,6 @@ class User extends Authenticatable
 
     public function reportedIncidents()
     {
-        return $this->hasMany(Incident::class, 'reporter_id', 'user_id');
+        return $this->hasMany(Incident::class, 'reporter_id');
     }
 }

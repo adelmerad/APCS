@@ -103,8 +103,8 @@ class AiController extends Controller
     private function callPythonAPI($chatId, $currentMessage, $userToken, $allMessages)
     {
         // Get Python API URL
-        $pythonApiUrl = config('services.ai.url', env('AI_SERVICE_URL', 'http://localhost:8001/api'));
-        $timeout = config('services.ai.timeout', env('AI_SERVICE_TIMEOUT', 30));
+        $pythonApiUrl = config('services.ai.url');
+        $timeout = config('services.ai.timeout');
 
         $payload = [
             'chat_id' => (string) $chatId,

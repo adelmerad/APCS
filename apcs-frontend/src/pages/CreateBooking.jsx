@@ -3,6 +3,7 @@ import { Calendar, Truck, User, CheckCircle, AlertCircle } from 'lucide-react';
 
 const CreateBooking = () => {
   const [step, setStep] = useState(1);
+  const [bookingNumber] = useState(() => Math.floor(Math.random() * 1000));
   const [formData, setFormData] = useState({
     terminal: '',
     date: '',
@@ -281,7 +282,7 @@ const CreateBooking = () => {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Booking ID:</span>
-                  <span className="font-semibold">B-2024-{Math.floor(Math.random() * 1000)}</span>
+                  <span className="font-semibold">B-2024-{bookingNumber}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Terminal:</span>

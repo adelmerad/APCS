@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Incident extends Model
 {
+    // The table has created_at and resolved_at, but no updated_at
+    const UPDATED_AT = null;
+
     protected $guarded = [];
 
     public function booking()
@@ -15,6 +18,6 @@ class Incident extends Model
 
     public function reporter()
     {
-        return $this->belongsTo(User::class, 'reporter_id', 'user_id');
+        return $this->belongsTo(User::class, 'reporter_id');
     }
 }

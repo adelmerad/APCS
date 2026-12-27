@@ -1,56 +1,43 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useState } from 'react';
+import { AuthContext } from './useAuth';
+import { menuConfig } from '../api/roleConfig';
 
-const AuthContext = createContext(null);
+// The backend calls the carrier role "transiter"
+const toAppRole = (role) => (role === 'transiter' ? 'carrier' : role);
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+const readStoredUser = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem('apcs_user'));
+    return menuConfig[user?.role] ? user : null;
+  } catch {
+    return null;
   }
-  return context;
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(readStoredUser);
 
-  useEffect(() => {
-    // Check if user is logged in on mount
-    const storedUser = localStorage.getItem('apcs_user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  const login = (email, password) => {
-    // Simple role detection based on email
-    let role = 'carrier';
-    let name = 'User';
-
-    if (email.includes('admin')) {
-      role = 'admin';
-      name = 'Admin User';
-    } else if (email.includes('operator')) {
-      role = 'operator';
-      name = 'Operator User';
-    } else {
-      role = 'carrier';
-      name = 'Carrier User';
-    }
-
-    const userData = {
-      email,
-      name,
-      role,
-    };
-
+  const saveUser = (userData) => {
     localStorage.setItem('apcs_user', JSON.stringify(userData));
     setUser(userData);
     return userData;
   };
 
+  // Real login: user and token returned by POST /api/login
+  const login = ({ email, name, role }, token) => {
+    localStorage.setItem('token', token);
+    return saveUser({ email, name, role: toAppRole(role) });
+  };
+
+  // Quick demo access: no backend, the pages show sample data
+  const demoLogin = (role) => {
+    localStorage.removeItem('token');
+    const label = role.charAt(0).toUpperCase() + role.slice(1);
+    return saveUser({ email: `${role}@apcs.dz`, name: `${label} User`, role });
+  };
+
   const logout = () => {
+    localStorage.removeItem('token');
     localStorage.removeItem('apcs_user');
     setUser(null);
   };
@@ -58,8 +45,8 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     login,
+    demoLogin,
     logout,
-    loading,
     isAuthenticated: !!user,
     isAdmin: user?.role === 'admin',
     isOperator: user?.role === 'operator',

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { RefreshCw, AlertCircle, Clock, Calendar, CheckCircle, XCircle } from 'lucide-react';
 
 const ReschedulePage = () => {
   const { user } = useAuth();
-  const [selectedBooking, setSelectedBooking] = useState(null);
-  const [showRescheduleModal, setShowRescheduleModal] = useState(false);
+  const [, setSelectedBooking] = useState(null);
+  const [, setShowRescheduleModal] = useState(false);
 
   // Sample late/pending reschedule bookings
   const lateBookings = [

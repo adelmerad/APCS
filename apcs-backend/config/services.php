@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'ai' => [
+        'url' => env('AI_SERVICE_URL', 'http://localhost:8001/api'),
+        'timeout' => env('AI_SERVICE_TIMEOUT', 30),
+    ],
+
+    // Slots per hour, used until an admin saves a capacity
+    'terminal' => [
+        'capacity' => (int) env('DEFAULT_CAPACITY', 10),
+        'late_capacity' => (int) env('DEFAULT_LATE_CAPACITY', 2),
+    ],
+
 ];

@@ -1,5 +1,7 @@
 # APCS API Integration - Complete Mapping
 
+> Early design notes: many of these endpoints were never built. The real API is in the [main README](../README.md#-api-overview).
+
 This document maps every page in the frontend to the exact backend API endpoints.
 
 ---

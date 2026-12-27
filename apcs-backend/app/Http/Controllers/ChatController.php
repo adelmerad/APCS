@@ -22,7 +22,7 @@ class ChatController extends Controller
         ]);
 
         return response()->json([
-            'chat_id' => 'chat_' . $chat->chat_id,
+            'chat_id' => 'chat_' . $chat->id,
             'user_id' => $chat->user_id,
             'created_at' => $chat->created_at,
         ], 201);
@@ -53,7 +53,7 @@ class ChatController extends Controller
             ->get()
             ->map(function ($message) {
                 return [
-                    'message_id' => (string) $message->message_id,
+                    'message_id' => (string) $message->id,
                     'sender' => $message->sender,
                     'message' => $message->message,
                     'index' => $message->index,
@@ -74,12 +74,12 @@ class ChatController extends Controller
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($chat) {
-                $lastMessage = Message::where('chat_id', $chat->chat_id)
+                $lastMessage = Message::where('chat_id', $chat->id)
                     ->orderBy('index', 'desc')
                     ->first();
 
                 return [
-                    'chat_id' => 'chat_' . $chat->chat_id,
+                    'chat_id' => 'chat_' . $chat->id,
                     'created_at' => $chat->created_at,
                     'last_message' => $lastMessage ? [
                         'message' => Str::limit($lastMessage->message, 50),

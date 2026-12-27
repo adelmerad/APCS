@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bell, User, Globe, Search, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 const Header = ({ sidebarCollapsed }) => {
   const [showUserMenu, setShowUserMenu] = useState(false);

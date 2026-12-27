@@ -1,5 +1,7 @@
 # APCS Frontend-Backend API Integration Guide
 
+> Early design notes: many of these endpoints were never built. The real API is in the [main README](../README.md#-api-overview).
+
 ## Overview
 This document maps the frontend UI actions to the backend API endpoints according to the APCS API Architecture.
 

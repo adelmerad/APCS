@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
-    public function getSchedule($startDate, $endDate)
+    public function getSchedule($startDate = null, $endDate = null)
     {
         // If no dates provided, use today
         if ($startDate === null) {
@@ -30,7 +30,7 @@ class AdminController extends Controller
             ->get();
 
         // Group by date
-        $scheduleByDate = $timeslots->groupBy('date')->map(function ($daySlots, $date) {
+        $scheduleByDate = $timeslots->groupBy(fn ($slot) => $slot->date->format('Y-m-d'))->map(function ($daySlots, $date) {
             $maxShipments = $daySlots->sum('capacity');
             $bookedAmount = 0;
 

@@ -25,7 +25,7 @@ class RegisterRequest extends FormRequest
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string',
-            'role' => 'required|string|in:transiter,operator,admin'
+            'role' => 'sometimes|string|in:transiter',
         ];
     }
 
@@ -41,9 +41,8 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'the email has already been taken',
             'password.required' => 'password is required',
             'password.string' => 'the password should be a string',
-            'role.required' => 'role is required',
             'role.string' => 'the role should be a string',
-            'role.in' => 'the role must be one of the following: transiter, operator, admin',
+            'role.in' => 'only carrier (transiter) accounts can be created here',
         ];
     }
 }

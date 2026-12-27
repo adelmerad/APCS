@@ -1,27 +1,24 @@
 # APCS Role-Based Authentication System
 
 ## Overview
-Simple frontend authentication system that differentiates between user roles (Admin, Operator, Carrier) with realistic access restrictions.
+The sign-in form uses the backend (`POST /api/login`). The Quick Login buttons are a frontend-only demo. Both differentiate between user roles (Admin, Operator, Carrier) with realistic access restrictions.
 
-## Authentication Credentials
+## Demo Users
 
 ### Admin User
 - **Email:** `admin@apcs.dz`
-- **Password:** `admin123`
 - **Color Badge:** 🔴 Red
 - **Role:** Full system administrator
 - **Default Page:** Dashboard
 
 ### Operator User
 - **Email:** `operator@apcs.dz`
-- **Password:** `operator123`
 - **Color Badge:** 🟡 Yellow
 - **Role:** Gate/terminal operator
 - **Default Page:** Operations
 
 ### Carrier User
 - **Email:** `carrier@apcs.dz`
-- **Password:** `carrier123`
 - **Color Badge:** 🟢 Green
 - **Role:** Trucking/logistics company
 - **Default Page:** Create Booking
@@ -99,7 +96,7 @@ Simple frontend authentication system that differentiates between user roles (Ad
 
 ### Method 1: Email/Password Form
 1. Enter email (e.g., `operator@apcs.dz`)
-2. Enter password (e.g., `operator123`)
+2. Enter the password chosen with `php artisan db:init`
 3. Click "Sign In"
 4. Redirected to role-specific default page
 
@@ -159,12 +156,4 @@ localStorage.getItem('apcs_user');
 
 ## Security Note
 
-This is a **frontend-only authentication** for demonstration. For production:
-- Add real backend API with proper authentication
-- Implement JWT tokens or session-based auth
-- Add password hashing (bcrypt)
-- Server-side role validation
-- HTTPS enforcement
-- Rate limiting
-- CSRF protection
-- API-level access control
+The role checks in the frontend only hide pages. The real protection is in the backend: Sanctum tokens, hashed passwords and role checks on each route.

@@ -16,6 +16,8 @@ class UserController extends Controller
         try {
             $validated = $request->validated();
             $validated['password'] = bcrypt($validated['password']);
+            // Public sign-up only creates carriers; staff accounts come from db:init
+            $validated['role'] = 'transiter';
             $user = User::create($validated);
             return response()->json([
                 'message' => 'User registered successfully',

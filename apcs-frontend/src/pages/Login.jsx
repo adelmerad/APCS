@@ -2,7 +2,9 @@ import api from '../api/axios';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ship, Eye, EyeOff, Lock, Mail } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { getDefaultRoute } from '../api/roleConfig';
+import apcsLogo from '../images/APCS.png';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -11,7 +13,7 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
 
 const handleLogin = async (e) => {
   e.preventDefault();
@@ -23,32 +25,21 @@ const handleLogin = async (e) => {
       password,
     });
 
-    // save token
-    localStorage.setItem('token', res.data.token);
-
-    // store user in context
-    login(res.data.user);
-
-    navigate('/dashboard');
+    const user = login(res.data.user, res.data.token);
+    navigate(getDefaultRoute(user.role));
   } catch (err) {
     console.error(err.response?.data);
-    alert('Invalid credentials');
+    alert(err.response?.status === 401 ? 'Invalid credentials' : 'Unable to sign in. Is the backend running?');
   } finally {
     setIsLoading(false);
   }
 };
 
 
+  // Demo access: works without the backend
   const handleQuickLogin = (role) => {
-    const credentials = {
-      admin: { email: 'admin@apcs.dz', password: 'admin123' },
-      operator: { email: 'operator@apcs.dz', password: 'operator123' },
-      carrier: { email: 'carrier@apcs.dz', password: 'carrier123' },
-    };
-
-    const cred = credentials[role];
-    login(cred.email, cred.password);
-    navigate('/dashboard');
+    demoLogin(role);
+    navigate(getDefaultRoute(role));
   };
 
   return (
@@ -65,7 +56,7 @@ const handleLogin = async (e) => {
         {/* Content */}
         <div className="relative z-10 flex flex-col justify-center items-center w-full p-12">
           <div className="flex items-center gap-4 mb-8">
-            <img src="/src/images/apcs-logo.png" alt="APCS Logo" size={64} className="text-digital-cyan" />
+            <img src={apcsLogo} alt="APCS Logo" className="h-16 w-auto" />
             <div>
               <h1 className="text-5xl font-bold text-white">APCS</h1>
               <p className="text-digital-cyan text-lg">Algerian Port Community System</p>

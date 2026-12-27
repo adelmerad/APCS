@@ -11,7 +11,7 @@ class TimeslotController extends Controller
 {
     public function getTimeslotAvailability($date, $hour)
     {
-        $config = Config::first();
+        $config = Config::current();
 
         $timeslot = Timeslot::where('date', $date)
             ->where('hour_start', $hour)
